@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d1410">
+  <meta name="description" content="A Bash utility for tuning disk I/O, memory, and networking on Linux servers. Review the settings, commands, and rollback limits before running it.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Linux Disk Optimization 2.0">
+  <meta property="og:description" content="A Bash utility for tuning disk I/O, memory, and networking on Linux servers.">
+  <meta property="og:url" content="https://caripson.github.io/Linux-disk-optimization/">
+  <meta property="og:image" content="https://caripson.github.io/Linux-disk-optimization/assets/disk-hero.jpg">
+  <meta property="og:image:alt" content="An open hard drive with silver platters and green signal traces.">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Linux Disk Optimization 2.0</title>
+  <link rel="canonical" href="https://caripson.github.io/Linux-disk-optimization/">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/copy-command.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">&gt;_</span>
+        Linux Disk Optimization
+      </a>
+      <nav aria-label="Main">
+        <a href="#what-the-script-does">Overview</a>
+        <a href="#installation--usage">Quick start</a>
+        <a href="#flags--levels">Reference</a>
+        <a class="nav-github" href="https://github.com/Caripson/Linux-disk-optimization">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <div class="intro">
+      <div class="container">
+        <section class="hero" aria-labelledby="linux-disk-optimization-20">
+          <div class="hero-copy">
+            <p class="eyebrow version">Bash utility <span>v2.0</span></p>
+            <h1 id="linux-disk-optimization-20">Linux Disk <span>Optimization</span></h1>
+            <p class="hero-lead" id="purpose">Tune disk I/O, memory, and networking on Linux servers. Review the settings, benchmark your workload, and understand what you can restore.</p>
+            <div class="actions">
+              <a class="button primary" href="#installation--usage">Quick start <span aria-hidden="true">↓</span></a>
+              <a class="button secondary" href="https://github.com/Caripson/Linux-disk-optimization/blob/master/runme.sh">View source <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <img class="hero-image" src="assets/disk-hero.jpg" width="1152" height="1152" fetchpriority="high" alt="An open hard drive with silver platters and green signal traces.">
+        </section>
+
+        <aside class="notice" aria-labelledby="before-running">
+          <span class="notice-icon" aria-hidden="true">!</span>
+          <div>
+            <h2 id="before-running">Read before running</h2>
+            <p>Applying changes requires root and overwrites <code>/etc/sysctl.conf</code>. Every level uses settings that disable ASLR and IPv6. Review the source and use a test server with a backup.</p>
+          </div>
+          <a href="#restore--backup">See rollback limits <span aria-hidden="true">↓</span></a>
+        </aside>
+      </div>
+    </div>
+
+    <section class="section container" aria-labelledby="what-the-script-does">
+      <p class="eyebrow">Overview</p>
+      <h2 id="what-the-script-does">What the script changes</h2>
+      <p class="section-lead">Performance depends on the hardware and workload. Measure throughput or latency against a baseline on your own system.</p>
+
+      <div class="feature-grid" id="features">
+        <article class="feature">
+          <span class="feature-icon disk-icon" aria-hidden="true"></span>
+          <h3>Disk I/O</h3>
+          <p>Attempts to set the scheduler, read-ahead, queue depth, and device timeout for <code>sd*</code> devices. Skips disk tuning when it detects a VM.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon memory-icon" aria-hidden="true"></span>
+          <h3>Memory &amp; kernel</h3>
+          <p>Calculates shared-memory limits from installed RAM and sets writeback, swap, and cache parameters through <code>sysctl</code>.</p>
+        </article>
+        <article class="feature">
+          <span class="feature-icon network-icon" aria-hidden="true"><span></span></span>
+          <h3>Networking</h3>
+          <p>Sets TCP buffer sizes, connection backlogs, and other networking parameters. The configuration also disables IPv6.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section band" aria-labelledby="installation--usage">
+      <div class="container quick-start">
+        <div>
+          <p class="eyebrow">Quick start</p>
+          <h2 id="installation--usage">Inspect before applying</h2>
+          <p class="section-lead">Clone the repository and display the built-in help without running the tuning. Read <a href="https://github.com/Caripson/Linux-disk-optimization/blob/master/runme.sh"><code>runme.sh</code></a> and review the flags before using <code>sudo</code>.</p>
+        </div>
+        <div>
+          <div class="terminal" id="examples">
+            <div class="terminal-bar">
+              <span class="terminal-label"><span aria-hidden="true">&gt;_</span> Terminal</span>
+              <button class="copy-button" type="button" data-copy="inspect-commands" aria-controls="inspect-commands" hidden>Copy commands</button>
+            </div>
+            <pre tabindex="0" aria-label="Commands to clone the repository and show script help"><code id="inspect-commands">git clone https://github.com/Caripson/Linux-disk-optimization.git
+cd Linux-disk-optimization
+bash runme.sh --help</code></pre>
+          </div>
+          <p class="copy-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section container" aria-labelledby="flags--levels">
+      <p class="eyebrow">Reference</p>
+      <h2 id="flags--levels">Flags &amp; operating notes</h2>
+      <p class="section-lead">The two preset levels select disk parameters. They apply the same system-wide <code>sysctl</code> configuration.</p>
+
+      <dl class="flags">
+        <div>
+          <dt><code>--level=safe</code></dt>
+          <dd>Default disk preset. Uses the <code>noop</code> scheduler and lower read-ahead and queue depth than <code>aggressive</code>.</dd>
+        </div>
+        <div>
+          <dt><code>--level=aggressive</code></dt>
+          <dd>Uses the <code>deadline</code> scheduler and higher read-ahead and queue-depth values.</dd>
+        </div>
+        <div>
+          <dt><code>--level=custom</code></dt>
+          <dd>Uses the parameter values in the script. Edit and review them before running.</dd>
+        </div>
+        <div>
+          <dt><code>--dry-run</code></dt>
+          <dd>Previews a tuning run by skipping the tuning writes and <code>sysctl</code> reload. It still creates a backup, writes logs, and runs IOzone if installed.</dd>
+        </div>
+        <div>
+          <dt><code>--restore</code></dt>
+          <dd>Copies the latest backup over <code>/etc/sysctl.conf</code>. Runtime settings require separate recovery.</dd>
+        </div>
+        <div>
+          <dt><code>--help</code></dt>
+          <dd>Prints usage and exits before checking for root or writing files.</dd>
+        </div>
+      </dl>
+
+      <div class="operating-notes">
+        <details id="restore--backup" open>
+          <summary>Backups and rollback</summary>
+          <p>The script names backups <code>/etc/sysctl.conf.bak.YYYY-MM-DD-HHMMSS</code>. Keep a separate copy of the original before testing, since repeat runs can create newer backups of already modified settings.</p>
+          <p>After <code>--restore</code>, review the file and use <code>sudo sysctl -p</code> to reapply the settings it defines. Recover any remaining live kernel values and disk settings separately.</p>
+        </details>
+        <details id="requirements--supported-systems">
+          <summary>Requirements and device support</summary>
+          <p>The project documents testing on Debian and Ubuntu with Linux 4.x and 5.x. Tuning requires Bash, root, and access to Linux <code>/proc</code> and <code>/sys</code>. The script checks for <code>awk</code>, <code>grep</code>, <code>free</code>, and <code>lsmod</code>.</p>
+          <p>Disk tuning targets devices named <code>sd*</code>. Native NVMe devices use names such as <code>nvme0n1</code> and are outside that loop. Available schedulers depend on the kernel and device.</p>
+        </details>
+        <details id="output--logging">
+          <summary>Benchmarks and logs</summary>
+          <p>When IOzone is installed, the script runs it before and after tuning. Compare results with your application’s workload and use the same test conditions for each run.</p>
+          <p>Script output goes to <code>/var/log/linux-disk-optimization.log</code>. IOzone results go to <code>/tmp/iozone_test_*.log</code>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">&gt;_</span> Linux Disk Optimization</a>
+      <div class="footer-links">
+        <a id="license" href="https://github.com/Caripson/Linux-disk-optimization/blob/master/LICENSE">MIT License</a>
+        <a href="https://github.com/Caripson/Linux-disk-optimization/issues">Report an issue <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

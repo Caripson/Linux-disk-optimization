@@ -2,7 +2,9 @@
 
 
 
-**Automated, safe, and flexible script to optimize disk, memory, and network parameters on Linux servers. Features backup/restore, logging, performance testing, and multiple optimization levels.**
+**Bash script for tuning disk, memory, and network parameters on Linux servers. Includes configuration backups, logging, and optional IOzone benchmarks.**
+
+[Project site and quick start](https://caripson.github.io/Linux-disk-optimization/)
 
 ![Linux Disk Optimization 2.0](cover.png)
 
@@ -11,6 +13,8 @@
 > **⚠️ WARNING: THIS SCRIPT CHANGES CRITICAL SYSTEM FILES AND PARAMETERS!**
 > - Always make a backup before use.
 > - The script overwrites `/etc/sysctl.conf` (backup is created automatically).
+> - All tuning levels use a sysctl configuration that disables ASLR and IPv6.
+> - `--dry-run` skips tuning writes but still creates a backup, writes logs, and runs IOzone if available.
 > - Must be run as root and will modify disk, kernel, and network settings.
 > - Not intended for desktop use or non-expert users.
 > - Misuse may result in unstable or unbootable systems!
@@ -28,8 +32,8 @@
 > - You want to maximize throughput or connection handling for specific applications.
 >
 > **What can change?**
-> - Up to 20–50% higher disk throughput on some workloads (e.g. large file transfers, parallel IO).
-> - Drastic improvement in handling thousands of simultaneous network connections.
+> - Disk throughput can change on workloads such as large file transfers or parallel I/O. Measure against your own baseline.
+> - Changes to connection limits and buffering on servers with many concurrent connections.
 > - More efficient use of available RAM for shared memory and disk caching.
 >
 > **When is this not needed?**
@@ -72,12 +76,11 @@
 Yes!  
 - Linux continues to use safe defaults to avoid support headaches across millions of device types.  
 - Data centers, performance-focused SaaS, cloud workloads, and high-end VMs benefit from manual fine-tuning, especially as hardware (NVMe, huge RAM) outpaces default kernel values.
-- Automation matters: This script combines best-practice parameters and automatic hardware detection, making it easy to apply (and revert) advanced tuning safely.
+- The script automates a set of tuning parameters and backs up the existing `/etc/sysctl.conf` before replacing it.
 
 ---
 
-**Bottom line:**  
-If your Linux server is doing "serious" work (data, network, high concurrency), **manual optimization is often still necessary**—and this script makes it safe, repeatable, and reversible.
+Use a test server to measure whether these settings help your workload. Keep an independent backup and record the original runtime settings so you can recover them separately if needed.
 
 ---
 
@@ -106,15 +109,15 @@ This script aims to maximize I/O performance and optimize kernel, disk, and netw
 
 ## What the script does
 
-- **Backs up system files** before any changes
+- **Backs up `/etc/sysctl.conf`** before applying tuning changes
 - **Dynamically optimizes** kernel parameters based on system RAM
-- **Tunes disk scheduler and read-ahead** on all `/dev/sd*` disks (skips risky tweaks on VMs)
+- **Tunes disk scheduler and read-ahead** on `sd*` devices (skips disk tuning when a VM is detected)
 - **Tunes network and file system parameters** for high concurrency
 - **Supports multiple optimization levels** (safe, aggressive, custom)
-- **Restore**: easy rollback to the last backup
+- **Restore**: copies the latest backup over `/etc/sysctl.conf`
 - **Logs** all actions to `/var/log/linux-disk-optimization.log`
 - **Runs performance tests** before/after (with `iozone` if installed)
-- **Dry-run** mode: see what would be done, without changing anything
+- **Dry-run** mode: previews tuning steps while still creating backups and logs and running optional benchmarks
 
 ---
 
@@ -125,7 +128,7 @@ This script aims to maximize I/O performance and optimize kernel, disk, and netw
 - **Full change logging**
 - **Performance tests** (with `iozone` if available)
 - **Detects virtual machines** and skips risky optimizations
-- **Dry-run** mode for safe simulation
+- **Dry-run** mode skips tuning writes and the sysctl reload
 - **Safety checks** (root, dependencies, etc)
 
 ---
@@ -134,7 +137,7 @@ This script aims to maximize I/O performance and optimize kernel, disk, and netw
 
 ### **Supported**
 - **Debian/Ubuntu** (tested on kernel 4.x/5.x)
-- Physical Linux servers or powerful VMs where disk parameters can be changed
+- Physical Linux servers and VMs. Disk tuning is skipped when the script detects a VM.
 - Must be run as root
 
 ### **Not supported / Not tested**
@@ -153,19 +156,14 @@ This script aims to maximize I/O performance and optimize kernel, disk, and netw
    cd Linux-disk-optimization
    ```
 
-2. **Make the script executable:**
+2. **Read `runme.sh` and display its help:**
    ```sh
-   chmod +x runme.sh
+   bash runme.sh --help
    ```
 
-3. **Run the script (as root):**
+3. **On a test server, preview the tuning steps after reviewing the side effects above:**
    ```sh
-   sudo ./runme.sh --level=aggressive
-   ```
-
-   Or do a dry run:
-   ```sh
-   sudo ./runme.sh --dry-run
+   sudo bash runme.sh --dry-run
    ```
 
 ---
@@ -174,10 +172,10 @@ This script aims to maximize I/O performance and optimize kernel, disk, and netw
 
 | Flag                | Function                                                             |
 |---------------------|----------------------------------------------------------------------|
-| `--level=safe`      | Conservative, safe optimization (default)                            |
-| `--level=aggressive`| Maximal performance (use at your own risk)                           |
+| `--level=safe`      | Default disk preset, with lower read-ahead and queue depth           |
+| `--level=aggressive`| Disk preset with higher read-ahead and queue depth                  |
 | `--level=custom`    | Manual tuning (requires editing values in the script directly)        |
-| `--dry-run`         | Only shows what would be changed, makes no changes                   |
+| `--dry-run`         | Skips tuning writes and reload. Still creates a backup, writes logs, and runs IOzone if installed. |
 | `--restore`         | Restores the latest backup of `/etc/sysctl.conf`                     |
 | `--help`            | Show help and usage examples                                         |
 
@@ -185,24 +183,24 @@ This script aims to maximize I/O performance and optimize kernel, disk, and netw
 
 ## Examples
 
-**Safe optimization:**
+**Default disk preset:**
 ```sh
-sudo ./runme.sh --level=safe
+sudo bash runme.sh --level=safe
 ```
 
-**Aggressive optimization (max performance):**
+**Higher read-ahead and queue depth:**
 ```sh
-sudo ./runme.sh --level=aggressive
+sudo bash runme.sh --level=aggressive
 ```
 
-**Show all planned changes without writing anything:**
+**Preview tuning steps (still writes the backup and logs):**
 ```sh
-sudo ./runme.sh --dry-run
+sudo bash runme.sh --dry-run
 ```
 
 **Restore to the latest backup:**
 ```sh
-sudo ./runme.sh --restore
+sudo bash runme.sh --restore
 ```
 
 ---
@@ -211,6 +209,7 @@ sudo ./runme.sh --restore
 
 - Backups of `/etc/sysctl.conf` are saved with a timestamp in the same directory.
 - When using `--restore`, the script replaces your current sysctl.conf with the latest backup.
+- After restoring, review the file and run `sudo sysctl -p` to reapply the settings it defines. Recover other live kernel values and disk settings separately.
 - **Manual restore:**  
   ```sh
   sudo cp /etc/sysctl.conf.bak.YYYY-MM-DD-HHMMSS /etc/sysctl.conf
@@ -229,7 +228,7 @@ sudo ./runme.sh --restore
 
 ## Edge Cases & Tips
 
-- **Virtual machine:** The script detects VMs and skips disk parameter tuning (can be forced manually).
+- **Virtual machine:** The script skips disk tuning when it detects a VM.
 - **Cloud platforms:** Ensure you have permission to change blockdev/sysctl parameters.
 - **IOzone** must be installed manually for benchmarking (`sudo apt-get install iozone3`).
 - **Custom sysctl:** In "custom" mode, edit parameter values in the script before running.
