@@ -537,6 +537,7 @@ details p {
 }
 
 .footer-inner {
+  flex-wrap: wrap;
   padding-block: 1.45rem;
 }
 
